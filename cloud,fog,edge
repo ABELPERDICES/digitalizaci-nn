@@ -1,0 +1,118 @@
+import java.util.ArrayList;
+import java.util.Random;
+
+public class Main {
+
+    public static void main(String[] args) {
+
+        CloudServer cloud = new CloudServer();
+        FogNode fog = new FogNode(cloud);
+        EdgeNode edge = new EdgeNode(fog);
+
+        edge.generateUntilLimit();
+
+        cloud.showSummary();
+    }
+}
+
+class SensorData {
+
+    private final String sensorId;
+    private final double temperature;
+
+    public SensorData(String sensorId, double temperature) {
+        this.sensorId = sensorId;
+        this.temperature = temperature;
+    }
+
+    public String getSensorId() {
+        return sensorId;
+    }
+
+    public double getTemperature() {
+        return temperature;
+    }
+
+    @Override
+    public String toString() {
+        return "Sensor: " + sensorId + " | Temperatura: " + temperature;
+    }
+}
+
+class CloudServer {
+
+    private ArrayList<SensorData> dataList = new ArrayList<>();
+
+    public void saveData(SensorData data) {
+        dataList.add(data);
+    }
+
+    public void showSummary() {
+        System.out.println("\n--- RESUMEN CLOUD ---");
+
+        for (SensorData data : dataList) {
+            System.out.println(data);
+        }
+
+        System.out.println("Total registros: " + dataList.size());
+    }
+}
+
+class FogNode {
+
+    private CloudServer cloudServer;
+    private int highTempCount = 0;
+    private final int LIMIT = 20;
+
+    public FogNode(CloudServer cloudServer) {
+        this.cloudServer = cloudServer;
+    }
+
+    public void processData(SensorData data) {
+        System.out.println("Fog recibe: " + data);
+
+        if (data.getTemperature() > 30) {
+            highTempCount++;
+            System.out.println("⚠️ Temperatura ALTA (" + highTempCount + ")");
+        }
+
+        cloudServer.saveData(data);
+    }
+
+    public boolean reachedLimit() {
+        return highTempCount >= LIMIT;
+    }
+
+    public void showFinalMessage() {
+        System.out.println("\n🔥 Se alcanzaron 20 temperaturas altas. Sistema detenido.");
+    }
+}
+
+class EdgeNode {
+
+    private FogNode fogNode;
+    private Random random = new Random();
+
+    public EdgeNode(FogNode fogNode) {
+        this.fogNode = fogNode;
+    }
+
+    public void generateUntilLimit() {
+
+        int i = 0;
+
+        while (!fogNode.reachedLimit()) {
+
+            double temp = 15 + (40 - 15) * random.nextDouble();
+            SensorData data = new SensorData("Sensor-" + i, temp);
+
+            System.out.println("Edge genera: " + data);
+
+            fogNode.processData(data);
+
+            i++;
+        }
+
+        fogNode.showFinalMessage();
+    }
+}
